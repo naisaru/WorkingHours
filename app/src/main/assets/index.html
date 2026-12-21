@@ -212,6 +212,10 @@ svg{display:block;image-rendering:pixelated}
 .tbtn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 1px 7px;font-size:7px;text-align:center;line-height:1.4;background:var(--panel2);clip-path:var(--notch);box-shadow:inset 0 3px 0 rgba(255,255,255,.08),inset 0 -3px 0 rgba(0,0,0,.35);color:var(--muted)}
 .tbtn[aria-pressed="true"]{color:var(--white);background:var(--c);box-shadow:inset 0 3px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.35),inset 0 0 0 2px var(--white)}
 .tbtn.combo[aria-pressed="true"]{background:linear-gradient(90deg,var(--red) 50%,var(--x,var(--yellow)) 50%)}
+.shiftLine{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:9px;line-height:1.6}
+.shiftLine b{font-size:clamp(11px,3.5vw,16px);color:var(--green-l)}
+.shiftTrack{background:var(--shadow);margin-top:8px;height:6px}
+#shiftFill{height:100%;background:repeating-linear-gradient(90deg,var(--green) 0 8px,transparent 8px 10px);width:0}
 .swatches{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .swb{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;padding:9px 2px 8px;font-size:7px;color:var(--muted);background:var(--panel2);clip-path:var(--notch);box-shadow:inset 0 3px 0 rgba(255,255,255,.08),inset 0 -3px 0 rgba(0,0,0,.35)}
 .swb i{width:26px;height:26px;background:var(--c);clip-path:var(--notch);box-shadow:inset 0 3px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.3)}
@@ -272,6 +276,10 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
     <div class="grid" id="grid"></div>
   </section>
 
+  <section class="panel" id="shiftClock" hidden>
+    <div class="shiftLine"><span id="shiftLabel"></span><b role="timer" id="shiftLeft"></b></div>
+    <div class="shiftTrack" aria-hidden="true"><div id="shiftFill"></div></div>
+  </section>
   <section class="panel legend" id="legend"></section>
 
   <div class="bye"><span id="h1"></span>Хорошего месяца!<span id="h2"></span></div>
@@ -562,7 +570,9 @@ const I={
   caseW:s=>px(CASE,P.caseW,s), caseCombo:s=>px(CASE,P.caseCombo,s),
 };
 const CROSS=['kk......kk','krk....krk','.krk..krk.','..krkkrk..','...krrk...','...krrk...','..krkkrk..','.krk..krk.','krk....krk','kk......kk'];
-const COLS={yellow:{n:'Жёлтый',c:'#f0b404',pal:{k:'#6a4b00',m:'#c99200',h:'#ffd75a',d:'#8a6300',y:'#ffffff'}},purple:{n:'Фиолетовый',c:'#9146e0',pal:{k:'#2e0f52',m:'#5e23a0',h:'#c08cf5',d:'#45177a',y:'#ffffff'}},pink:{n:'Розовый',c:'#f062ab',pal:{k:'#6a1440',m:'#c2357c',h:'#ffa8d3',d:'#8f1f57',y:'#ffffff'}}};
+const COLS={yellow:{n:'Жёлтый',c:'#f0b404',pal:{k:'#6a4b00',m:'#c99200',h:'#ffd75a',d:'#8a6300',y:'#ffffff'}},purple:{n:'Фиолетовый',c:'#9146e0',pal:{k:'#2e0f52',m:'#5e23a0',h:'#c08cf5',d:'#45177a',y:'#ffffff'}},pink:{n:'Розовый',c:'#f062ab',pal:{k:'#6a1440',m:'#c2357c',h:'#ffa8d3',d:'#8f1f57',y:'#ffffff'}},
+  blue:{n:'Синий',c:'#3978ff',pal:{k:'#10275e',m:'#2458cb',h:'#89bdff',d:'#143e99',y:'#ffffff'}},
+  orange:{n:'Оранжевый',c:'#ff701a',pal:{k:'#702600',m:'#df5108',h:'#ffab61',d:'#a23600',y:'#ffffff'}}};
 const colOf=k=>COLS[k]||COLS.yellow;
 const PALM=['...GG..GG...','..GggGGggG..','.Gg..gg..gG.','G....cb....G','.....bb.....','......bb....','......bb....','.....bb.....','.....bb.....','..sssbbsss..','.ssssssssss.','SSSSSSSSSSSS'];
 const PALMP={G:'#6ee87a',g:'#13762a',b:'#8a5a2b',c:'#3e230c',s:'#f6dc96',S:'#d9a94a'};
@@ -660,7 +670,35 @@ function sfx(n){if(S.vol<=0)return;try{SFX[n]()}catch(e){}}
 let greeted=false;document.addEventListener('pointerdown',()=>{if(!greeted){greeted=true;ac()}},{once:true});
 
 /* ---------- render ---------- */
-function render(){paintLegend();exportWidget();$('#bannerTitle').textContent=U().banner;$('#pTitle').textContent=U().period;$('#bannerSub').textContent='WORKCALENDAR · '+(S.pattern==='free'?'СВОБОДНЫЙ':S.pattern);
+function activeShift(at){
+  // Use local calendar dates, including yesterday for overnight shifts.
+  for(const offset of [0,-1]){
+    const y=at.getFullYear(),m=at.getMonth(),d=at.getDate()+offset;
+    const date=new Date(y,m,d);
+    const f=info(date.getFullYear(),date.getMonth(),date.getDate());
+    if(!['work','combo','extra'].includes(f.type))continue;
+    const a=mins(f.start||S.start),b=mins(f.end||S.end);
+    const start=new Date(y,m,d,0,a),end=new Date(y,m,d+(b<=a?1:0),0,b);
+    if(start<=at&&at<end)return {start,end,extra:f.type==='extra'};
+  }
+}
+function tickShift(){
+  const at=new Date(),date=new Date(at.getFullYear(),at.getMonth(),at.getDate());
+  if(+date!==+today){
+    today.setTime(+date);
+    render();
+    return;
+  }
+  const shift=S.setup&&activeShift(at),box=$('#shiftClock');
+  box.hidden=!shift;
+  if(!shift)return;
+  const {start,end,extra}=shift,sec=Math.ceil((end-at)/1000);
+  const label=extra?'До конца подработки':'До конца смены';
+  if($('#shiftLabel').textContent!==label)$('#shiftLabel').textContent=label;
+  $('#shiftLeft').textContent=[Math.floor(sec/3600),Math.floor(sec/60)%60,sec%60].map(pad).join(':');
+  $('#shiftFill').style.width=(100*(at-start)/(end-start))+'%';
+}
+function render(){tickShift();paintLegend();exportWidget();$('#bannerTitle').textContent=U().banner;$('#pTitle').textContent=U().period;$('#bannerSub').textContent='WORKCALENDAR · '+(S.pattern==='free'?'СВОБОДНЫЙ':S.pattern);
   const {y,m}=view;$('#mName').textContent=MONTHS[m];$('#mYear').textContent=y;
   const off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate();
   let h='';for(let i=0;i<off;i++)h+='<span class="blank"></span>';
@@ -1028,6 +1066,8 @@ $('#helloGo').onclick=()=>{if(H.step===1){if(H.p==='free'){finishHello(null);ret
   const v=$('#helloDate').value;if(!v){sfx('err');toast('Выбери дату');return}finishHello(v)};
 if(!S.setup)showHello();
 if(window.__APK){$('#wgSec').hidden=!(window.AndroidNet&&AndroidNet.pinWidget);const sec=$('#acctBtn').closest('.sec');if(sec)sec.hidden=true;fbInit()}else initSync();
+setInterval(()=>{if(!document.hidden)tickShift()},1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickShift()});
 window.__back=function(){
   if(!$('#photoVeil').hidden){closePhoto();return true}
   if(!$('#yrVeil').hidden){closeYear();return true}
