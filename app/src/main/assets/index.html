@@ -187,6 +187,20 @@ svg{display:block;image-rendering:pixelated}
 .pvscroll img{display:block;width:100%;height:auto;max-width:none;image-rendering:auto}
 .pvscroll.zoom img{width:260%}
 .pvhint{margin:8px 0 0;text-align:center;font-size:7px;color:var(--muted)}
+#flourOpen{justify-content:space-between;font-size:10px}
+#flourPreview,.flourLabel span,#flourHint{color:var(--muted);font-size:8px}
+#flourResult{text-align:center;line-height:1.6;font-size:10px}
+#flourGoal{margin-top:12px;color:var(--muted)}
+#flourLeft{font-size:clamp(13px,4vw,17px);color:var(--yellow);margin:4px 0}
+#flourBar{display:grid;grid-template-columns:repeat(25,1fr);gap:2px;margin:10px 0}
+#flourBar i{height:16px;background:var(--line)}
+#flourBar i:nth-child(5n):not(:last-child){margin-right:3px}
+#flourBar i.filled{background:var(--green);box-shadow:inset 0 3px var(--green-l),inset 0 -3px var(--green-d)}
+.flourLabel{display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1.5;font-size:10px;margin-bottom:8px}
+.flourCount{display:grid;grid-template-columns:1fr 2fr 1fr;gap:6px}
+.flourCount .btn{font-size:20px;touch-action:manipulation}
+.flourCount input{min-width:0;width:100%;text-align:center;background:#0c0d0e;color:var(--ink);font:16px var(--font);border:2px solid var(--line);user-select:text}
+#flourVeil .actions button{font-size:10px}
 .bye{text-align:center;font-size:10px;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:10px;padding-top:4px}
 
 /* dialog */
@@ -290,11 +304,44 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
     <div class="shiftLine"><span id="shiftLabel"></span><b role="timer" id="shiftLeft"></b></div>
     <div class="shiftTrack" aria-hidden="true"><div id="shiftFill"></div></div>
   </section>
+  <button class="btn" id="flourOpen"><span>Калькулятор муки</span><span id="flourPreview"></span></button>
   <section class="panel legend" id="legend"></section>
 
   <div class="bye"><span id="h1"></span>Хорошего месяца!<span id="h2"></span></div>
 </div>
 
+<div class="veil" id="flourVeil" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="flourTitle">
+    <div class="dhead"><div class="dtitle" id="flourTitle">Мешки с мукой</div>
+      <button class="iconbtn" id="flourClose" aria-label="Закрыть"></button></div>
+    <div class="dbody">
+      <div class="sec" id="flourResult" aria-live="polite" aria-atomic="true">
+        <div id="flourTotal"></div>
+        <div id="flourGoal"></div>
+        <div id="flourLeft"></div>
+        <div id="flourBar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div id="flourHint"></div>
+      </div>
+      <div class="sec">
+        <label class="flourLabel" for="pallets">Полные поддоны<span>по 15 мешков</span></label>
+        <div class="flourCount">
+          <button class="btn" aria-label="Полные поддоны минус один" data-step="-1">−</button>
+          <input id="pallets" inputmode="numeric" enterkeyhint="done" maxlength="6" value="0">
+          <button class="btn green" aria-label="Полные поддоны плюс один" data-step="1">+</button>
+        </div>
+      </div>
+      <div class="sec">
+        <label class="flourLabel" for="bags">Отдельные мешки<span>по 40 кг</span></label>
+        <div class="flourCount">
+          <button class="btn" aria-label="Отдельные мешки минус один" data-step="-1">−</button>
+          <input id="bags" inputmode="numeric" enterkeyhint="done" maxlength="6" value="0">
+          <button class="btn green" aria-label="Отдельные мешки плюс один" data-step="1">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="actions"><button class="btn" id="flourReset">Сбросить</button><button class="btn green" id="flourDone">Готово</button></div>
+  </div>
+</div>
 <div class="veil" id="monVeil" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="monTitle">
     <div class="dhead">
@@ -1168,7 +1215,7 @@ $('#wgIco').innerHTML=px(CAL,P.cal,22);
 $('#wgBtn').onclick=()=>{let ok=false;try{ok=AndroidNet.pinWidget()}catch(e){}
   if(ok){sfx('coin');toast('Подтверди добавление виджета')}else{sfx('err');toast('Долгое нажатие на главном экране → Виджеты → WorkCalendar')}};
 window.__openDate=function(k){try{if(!S.setup||!k)return;
-  ['#dayVeil','#setVeil','#monVeil','#yrVeil','#photoVeil'].forEach(id=>{const e=$(id);if(e)e.hidden=true});
+  ['#flourVeil','#dayVeil','#setVeil','#monVeil','#yrVeil','#photoVeil'].forEach(id=>{const e=$(id);if(e)e.hidden=true});
   const p2=k.split('-').map(Number);view={y:p2[0],m:p2[1]-1};render();if(p2[2])openDay(p2[2]);else sfx('nav')}catch(e){}};
 /* ---------- misc ---------- */
 let tT;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tT);tT=setTimeout(()=>el.hidden=true,1700)}
@@ -1176,7 +1223,7 @@ function openMon(){render();paintPhotos();$('#monName').textContent=MONTHS[view.
 function closeMon(){$('#monVeil').hidden=true;sfx('close')}
 $('#monIco').innerHTML=px(CAL,{k:'#0a3a14',g:'#22b33a',w:'#ffffff',m:'#7d8781'},24);$('#monClose').innerHTML=px(XX,P.white,20);
 $('#mBtn').onclick=openMon;$('#monClose').onclick=closeMon;$('#monDone').onclick=closeMon;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#dayVeil').hidden)closeDay(true);else if(!$('#setVeil').hidden)closeSet();else if(!$('#monVeil').hidden)closeMon()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#flourVeil').hidden)closeFlour();else if(!$('#dayVeil').hidden)closeDay(true);else if(!$('#setVeil').hidden)closeSet();else if(!$('#monVeil').hidden)closeMon()}});
 [$('#dayVeil'),$('#setVeil'),$('#monVeil')].forEach(v=>v.addEventListener('click',e=>{if(e.target===v){v.id==='dayVeil'?closeDay(true):v.id==='setVeil'?closeSet():closeMon()}}));
 render();
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -1204,7 +1251,61 @@ if(!S.setup)showHello();
 if(window.__APK){$('#wgSec').hidden=!(window.AndroidNet&&AndroidNet.pinWidget);const sec=$('#acctBtn').closest('.sec');if(sec)sec.hidden=true;fbInit()}else initSync();
 setInterval(()=>{if(!document.hidden)tickShift()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickShift()});
+// Local warehouse counter. Keep loose bags separate even when there are 15 or more.
+const flourKey='wh12_flour',pallets=$('#pallets'),bags=$('#bags');
+let flourArmed=false;
+function sackText(n){
+  const u=n%10;
+  return n+' '+(n%100>=11&&n%100<=14?'мешков':u===1?'мешок':u>=2&&u<=4?'мешка':'мешков');
+}
+function flourDisarm(){
+  flourArmed=false;$('#flourReset').textContent='Сбросить';
+}
+function paintFlour(){
+  flourDisarm();
+  const total=Number(pallets.value)*15+Number(bags.value);
+  const rest=total%25,need=total===0?25:(25-rest)%25;
+  const target=(total+need)/25;
+  $('#flourTotal').textContent=sackText(total)+' · '+(total*40).toLocaleString('ru-RU')+' кг';
+  $('#flourGoal').textContent=need?'До '+target+' т осталось':'Ровно '+target+' т';
+  $('#flourLeft').textContent=need?sackText(need):'Всё сходится!';
+  $('#flourLeft').style.color=need?'var(--yellow)':'var(--green-l)';
+  $('#flourHint').textContent=need>=15?'1 поддон'+(need>15?' + '+sackText(need-15):'')+' · '+need*40+' кг':
+    need?'Добавить '+need*40+' кг':'Добавлять ничего не нужно';
+  Array.from($('#flourBar').children).forEach((el,i)=>el.classList.toggle('filled',i<(total&&!rest?25:rest)));
+  $('#flourPreview').textContent=total?(need?'До '+target+' т: '+need+' шт.':'Ровно '+target+' т'):'25 мешков = 1 т';
+}
+function saveFlour(){
+  paintFlour();
+  try{localStorage.setItem(flourKey,JSON.stringify([+pallets.value,+bags.value]))}catch{toast('Не удалось запомнить расчёт')}
+}
+try{
+  const saved=JSON.parse(localStorage.getItem(flourKey));
+  if(Array.isArray(saved)&&saved.length===2&&saved.every(n=>Number.isInteger(n)&&n>=0&&n<=999999)){
+    pallets.value=saved[0];bags.value=saved[1];
+  }
+}catch{}
+for(const field of [pallets,bags]){
+  field.onfocus=()=>field.select();
+  field.oninput=()=>{field.value=field.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');saveFlour()};
+  field.onblur=()=>{if(!field.value)field.value='0'};
+  field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
+  for(const btn of field.parentElement.querySelectorAll('button'))btn.onclick=()=>{
+    field.value=Math.min(999999,Math.max(0,+field.value+Number(btn.dataset.step)));
+    saveFlour();sfx('tap');
+  };
+}
+$('#flourClose').innerHTML=px(XX,P.white,20);
+$('#flourOpen').onclick=()=>{flourDisarm();$('#flourVeil').hidden=false;$('#flourClose').focus();sfx('open')};
+function closeFlour(){$('#flourVeil').hidden=true;$('#flourOpen').focus();sfx('close')}
+$('#flourClose').onclick=$('#flourDone').onclick=closeFlour;
+$('#flourReset').onclick=()=>{
+  if(!flourArmed){flourArmed=true;$('#flourReset').textContent='Точно?';return}
+  pallets.value=bags.value='0';saveFlour();sfx('tap');
+};
+paintFlour();
 window.__back=function(){
+  if(!$('#flourVeil').hidden){closeFlour();return true}
   if(!$('#photoVeil').hidden){closePhoto();return true}
   if(!$('#yrVeil').hidden){closeYear();return true}
   if(!$('#dayVeil').hidden){closeDay(true);return true}
