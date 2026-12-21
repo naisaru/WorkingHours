@@ -189,6 +189,11 @@ svg{display:block;image-rendering:pixelated}
 .pvhint{margin:8px 0 0;text-align:center;font-size:7px;color:var(--muted)}
 #flourOpen{justify-content:space-between;font-size:10px}
 #flourPreview,.flourLabel span,#flourHint{color:var(--muted);font-size:8px}
+#flourTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#flourTabs button{font-size:11px;min-height:40px}
+#flourStanding{color:var(--ink);font-size:12px;margin-bottom:5px}
+#flourVeil .dlg.typing{padding-bottom:14px}
+#flourVeil .dbody{gap:7px}
 #flourResult{text-align:center;line-height:1.6;font-size:10px}
 #flourGoal{margin-top:12px;color:var(--muted)}
 #flourLeft{font-size:clamp(13px,4vw,17px);color:var(--yellow);margin:4px 0}
@@ -315,12 +320,40 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
     <div class="dhead"><div class="dtitle" id="flourTitle">Мешки с мукой</div>
       <button class="iconbtn" id="flourClose" aria-label="Закрыть"></button></div>
     <div class="dbody">
+      <div id="flourTabs" role="group" aria-label="Способ подсчёта">
+        <button class="btn" id="byPallet">Поддоны</button>
+        <button class="btn" id="byRow">Ряды</button>
+      </div>
       <div class="sec" id="flourResult" aria-live="polite" aria-atomic="true">
-        <div id="flourTotal"></div>
+        <div id="flourStanding" hidden></div><div id="flourTotal"></div>
         <div id="flourGoal"></div>
         <div id="flourLeft"></div>
         <div id="flourBar" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div id="flourHint"></div>
+      </div>
+      <div class="sec" hidden>
+        <label class="flourLabel" for="rowSize">Мешков в ряду<span>по 40 кг</span></label>
+        <div class="flourCount">
+          <button class="btn" aria-label="Мешков в ряду минус один" data-step="-1">−</button>
+          <input id="rowSize" inputmode="numeric" enterkeyhint="done" maxlength="6" value="0">
+          <button class="btn green" aria-label="Мешков в ряду плюс один" data-step="1">+</button>
+        </div>
+      </div>
+      <div class="sec" hidden>
+        <label class="flourLabel" for="rowCount">Полных рядов<span></span></label>
+        <div class="flourCount">
+          <button class="btn" aria-label="Полных рядов минус один" data-step="-1">−</button>
+          <input id="rowCount" inputmode="numeric" enterkeyhint="done" maxlength="6" value="0">
+          <button class="btn green" aria-label="Полных рядов плюс один" data-step="1">+</button>
+        </div>
+      </div>
+      <div class="sec" hidden>
+        <label class="flourLabel" for="rowLoose">Отдельные мешки<span>вне рядов</span></label>
+        <div class="flourCount">
+          <button class="btn" aria-label="Отдельные мешки минус один" data-step="-1">−</button>
+          <input id="rowLoose" inputmode="numeric" enterkeyhint="done" maxlength="6" value="0">
+          <button class="btn green" aria-label="Отдельные мешки плюс один" data-step="1">+</button>
+        </div>
       </div>
       <div class="sec">
         <label class="flourLabel" for="pallets">Полные поддоны<span>по 15 мешков</span></label>
@@ -1253,7 +1286,24 @@ setInterval(()=>{if(!document.hidden)tickShift()},1000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tickShift()});
 // Local warehouse counter. Keep loose bags separate even when there are 15 or more.
 const flourKey='wh12_flour',pallets=$('#pallets'),bags=$('#bags');
-let flourArmed=false;
+let flourArmed=false,byRows=false;
+const rowFields=['#rowSize','#rowCount','#rowLoose'].map(id=>$(id));
+const palletFields=[pallets,bags];
+function selectFlourMode(rows){
+  byRows=rows;
+  for(const field of rowFields)field.closest('.sec').hidden=!rows;
+  for(const field of palletFields)field.closest('.sec').hidden=rows;
+  for(const id of ['#byPallet','#byRow']){
+    const active=(id==='#byRow')===rows;
+    $(id).classList.toggle('green',active);
+    $(id).setAttribute('aria-pressed',active);
+  }
+  paintFlour();
+}
+for(const id of ['#byPallet','#byRow'])$(id).onclick=()=>{
+  selectFlourMode(id==='#byRow');sfx('tap');
+  try{localStorage.setItem(flourKey+'_mode',byRows?'rows':'pallets')}catch{}
+};
 function sackText(n){
   const u=n%10;
   return n+' '+(n%100>=11&&n%100<=14?'мешков':u===1?'мешок':u>=2&&u<=4?'мешка':'мешков');
@@ -1263,21 +1313,36 @@ function flourDisarm(){
 }
 function paintFlour(){
   flourDisarm();
-  const total=Number(pallets.value)*15+Number(bags.value);
+  const [size,count,loose]=rowFields.map(field=>Number(field.value));
+  const total=byRows?size*count+loose:Number(pallets.value)*15+Number(bags.value);
   const rest=total%25,need=total===0?25:(25-rest)%25;
   const target=(total+need)/25;
+  $('#flourStanding').hidden=!byRows;
+  $('#flourStanding').textContent='Стоит '+Math.floor(total/25)+' т'+(rest?' и '+sackText(rest):'');
   $('#flourTotal').textContent=sackText(total)+' · '+(total*40).toLocaleString('ru-RU')+' кг';
   $('#flourGoal').textContent=need?'До '+target+' т осталось':'Ровно '+target+' т';
   $('#flourLeft').textContent=need?sackText(need):'Всё сходится!';
   $('#flourLeft').style.color=need?'var(--yellow)':'var(--green-l)';
-  $('#flourHint').textContent=need>=15?'1 поддон'+(need>15?' + '+sackText(need-15):'')+' · '+need*40+' кг':
+  $('#flourHint').textContent=!byRows&&need>=15?'1 поддон'+(need>15?' + '+sackText(need-15):'')+' · '+need*40+' кг':
     need?'Добавить '+need*40+' кг':'Добавлять ничего не нужно';
+  if(byRows&&size&&need>=size){
+    const n=Math.floor(need/size),r=need%size;
+    const word=n%100>=11&&n%100<=14?'рядов':n%10===1?'ряд':n%10>=2&&n%10<=4?'ряда':'рядов';
+    $('#flourHint').textContent=n+' '+word+(r?' + '+sackText(r):'')+' · '+need*40+' кг';
+  }
+  if(byRows&&count&&!size){
+    $('#flourStanding').textContent='Укажи размер ряда';
+    for(const id of ['#flourTotal','#flourGoal','#flourLeft','#flourHint'])$(id).textContent='';
+    $('#flourPreview').textContent='Укажи размер ряда';
+    for(const bar of $('#flourBar').children)bar.classList.remove('filled');
+    return;
+  }
   Array.from($('#flourBar').children).forEach((el,i)=>el.classList.toggle('filled',i<(total&&!rest?25:rest)));
   $('#flourPreview').textContent=total?(need?'До '+target+' т: '+need+' шт.':'Ровно '+target+' т'):'25 мешков = 1 т';
 }
 function saveFlour(){
   paintFlour();
-  try{localStorage.setItem(flourKey,JSON.stringify([+pallets.value,+bags.value]))}catch{toast('Не удалось запомнить расчёт')}
+  try{localStorage.setItem(byRows?flourKey+'_rows':flourKey,JSON.stringify((byRows?rowFields:palletFields).map(field=>+field.value)))}catch{toast('Не удалось запомнить расчёт')}
 }
 try{
   const saved=JSON.parse(localStorage.getItem(flourKey));
@@ -1285,7 +1350,13 @@ try{
     pallets.value=saved[0];bags.value=saved[1];
   }
 }catch{}
-for(const field of [pallets,bags]){
+try{
+  const values=JSON.parse(localStorage.getItem(flourKey+'_rows'));
+  if(Array.isArray(values)&&values.length===3&&values.every(v=>Number.isInteger(v)&&v>=0&&v<=999999))
+    rowFields.forEach((field,i)=>field.value=values[i]);
+  byRows=localStorage.getItem(flourKey+'_mode')==='rows';
+}catch{}
+for(const field of [...palletFields,...rowFields]){
   field.onfocus=()=>field.select();
   field.oninput=()=>{field.value=field.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');saveFlour()};
   field.onblur=()=>{if(!field.value)field.value='0'};
@@ -1301,9 +1372,10 @@ function closeFlour(){$('#flourVeil').hidden=true;$('#flourOpen').focus();sfx('c
 $('#flourClose').onclick=$('#flourDone').onclick=closeFlour;
 $('#flourReset').onclick=()=>{
   if(!flourArmed){flourArmed=true;$('#flourReset').textContent='Точно?';return}
-  pallets.value=bags.value='0';saveFlour();sfx('tap');
+  for(const field of byRows?rowFields:palletFields)field.value='0';
+  saveFlour();sfx('tap');
 };
-paintFlour();
+selectFlourMode(byRows);
 window.__back=function(){
   if(!$('#flourVeil').hidden){closeFlour();return true}
   if(!$('#photoVeil').hidden){closePhoto();return true}
