@@ -208,6 +208,8 @@ svg{display:block;image-rendering:pixelated}
 #storeOptions button.green:after{background:white;box-shadow:none;clip-path:polygon(0 40%,20% 40%,20% 55%,40% 55%,40% 40%,55% 40%,55% 25%,70% 25%,70% 10%,100% 10%,100% 40%,85% 40%,85% 55%,70% 55%,70% 70%,55% 70%,55% 90%,25% 90%,25% 75%,10% 75%,10% 60%,0 60%)}
 .storeButton:after{content:'';flex:0 0 14px;height:8px;background:var(--green-l);clip-path:polygon(0 0,100% 0,100% 33%,75% 33%,75% 66%,60% 66%,60% 100%,40% 100%,40% 66%,25% 66%,25% 33%,0 33%)}
 .lotDestination{flex-basis:100%;color:var(--muted);font-size:9px;line-height:1.6;border-top:1px solid var(--line);padding-top:6px}
+#bagTypes{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#bagTypes .btn{font-size:10px;min-height:42px}
 #lotKinds{display:flex;flex-wrap:wrap;gap:6px}
 #lotKinds button{font-size:10px;padding:0 10px}
 #lotId{width:48%;color:var(--ink);font:13px var(--font);padding:12px 4px;background:#0b0d0e;border:0;text-align:center;user-select:text}
@@ -522,6 +524,12 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
   <div class="dbody">
    <label class="sec lotLine">Номер партии<input id="lotId" inputmode="numeric" maxlength="9" placeholder="№"></label>
    <div class="sec"><h3>Сырьё</h3><div id="lotKinds"></div></div>
+   <div class="sec"><h3 id="bagTypeLabel">Мешки для партии</h3>
+    <div id="bagTypes" role="group" aria-labelledby="bagTypeLabel">
+     <button class="btn" value="new">Новые</button>
+     <button class="btn" value="used">Б/У</button>
+    </div>
+   </div>
    <template id="partTemplate"><div class="part">   <div class="sec" style="font-size:10px">Куда вывезли<button class="btn storeButton" data-store aria-haspopup="dialog" aria-controls="storeVeil" aria-expanded="false"></button></div>
    <div class="sec"><label  class="flourLabel">Поддоны<span>по 15 мешков</span></label>
     <div class="flourCount"><button class="btn" aria-label="Поддоны минус один">−</button><input aria-label="Поддоны" inputmode="numeric" maxlength="6"><button class="btn green" aria-label="Поддоны плюс один">+</button></div></div>
@@ -966,6 +974,12 @@ function lotRow(l,date){
   box.style.setProperty('--tone',lotColors[l.kind]);
   const detail=[l.p?l.p+' подд.':'',l.b?l.b+' меш.':''].filter(Boolean).join(' + ');
   box.innerHTML='<span>№ '+Number(l.id)+(date?'<small class="lotFine">'+date+'</small>':'')+'</span><span>'+materials[l.kind]+'<small class="lotFine">'+detail+'</small></span><span>'+tonnes(lotCount(l))+(readOnly?'':' ›')+'</span>';
+  if(!date&&(l.bagType==='new'||l.bagType==='used')){
+    const tag=document.createElement('span');
+    tag.className='lotDestination';
+    tag.textContent=l.bagType==='new'?'Новые мешки':'Б/У мешки';
+    box.appendChild(tag);
+  }
   if(!date&&Array.isArray(l.parts)){
     for(const part of l.parts){
       const dest=document.createElement('span');dest.className='lotDestination';
@@ -1016,6 +1030,18 @@ function appendPart(part={}){
 $('#addPart').onclick=()=>{
   const button=appendPart();updateLot();button.scrollIntoView({block:'center'});showStores(button);
 };
+let lotBagType='';
+function selectBagType(value){
+  lotBagType=['new','used'].includes(value)?value:'';
+  for(const btn of $('#bagTypes').children){
+    btn.classList.toggle('green',btn.value===lotBagType);
+    btn.setAttribute('aria-pressed',btn.value===lotBagType);
+  }
+}
+for(const btn of $('#bagTypes').children)btn.onclick=()=>{
+  selectBagType(lotBagType===btn.value?'':btn.value);
+  updateLot();sfx('tap');
+};
 function updateLot(){
   lotArmed=false;$('#lotDelete').textContent='Удалить партию';
   const parts=readParts();
@@ -1052,6 +1078,7 @@ function openLot(i){if(!editingDay())return;
   lotIndex=i;
   const l=E.lots[i],last=E.lots[E.lots.length-1];
   lotKind=l?.kind??0;
+  selectBagType(l?.bagType);
   partsRoot.textContent='';
   if(l?.parts?.length)l.parts.forEach(appendPart);else appendPart(l||{});
   $('#lotTitle').textContent=l?'Правка партии':'Новая партия';
@@ -1072,6 +1099,7 @@ function finishLot(){
 $('#lotApply').onclick=()=>{
   const parts=readParts();
   const l={id:$('#lotId').value,kind:lotKind,p:0,b:0};
+  if(lotBagType)l.bagType=lotBagType;
   if(parts.length>1){
     if(parts.some(part=>!part.warehouse))return toast('Выбери склад для каждой части');
     if(new Set(parts.map(part=>part.warehouse)).size!==parts.length)return toast('Один склад указан дважды');
