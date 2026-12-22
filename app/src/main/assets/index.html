@@ -189,6 +189,22 @@ svg{display:block;image-rendering:pixelated}
 .pvhint{margin:8px 0 0;text-align:center;font-size:7px;color:var(--muted)}
 #flourOpen{justify-content:space-between;font-size:10px}
 #flourPreview,.flourLabel span,#flourHint{color:var(--muted);font-size:8px}
+#lotVeil{z-index:26}
+#lotKinds{display:flex;flex-wrap:wrap;gap:6px}
+#lotKinds button{font-size:10px;padding:0 10px}
+#lotId{width:48%;color:var(--ink);font:13px var(--font);padding:12px 4px;background:#0b0d0e;border:0;text-align:center;user-select:text}
+.lotLine,.lotEntry{display:flex;align-items:center;justify-content:space-between;font-size:10px;line-height:1.55;gap:6px;flex-wrap:wrap}
+.lotLine strong{color:var(--green-l);font-size:15px;font-weight:400}
+.lotEntry{width:100%;margin:7px 0;padding:9px 8px;clip-path:var(--notch);color:var(--ink);background:var(--panel2);border:0;border-left:5px solid var(--tone);font-family:var(--font);text-align:left}
+.lotEntry span:first-child{color:var(--tone);font-size:9px}
+.lotEntry span:nth-child(2){flex:1;min-width:105px}
+.lotFine{display:block;color:var(--muted);font-size:8px;line-height:1.7;margin:5px 0}
+.lotToggle,#lotAdd{width:100%;color:var(--green-l);margin-top:7px;font-size:10px}
+.lotTrack{height:11px;background:var(--line);margin:5px 0 12px}
+.lotTrack div{height:100%;background:var(--tone);-webkit-mask:repeating-linear-gradient(90deg,black 0 10px,transparent 10px 12px)}
+.lotReport{font-size:10px}
+.lotReport h3{margin-top:15px}
+#lotVeil .dbody{gap:7px}
 #flourTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 #bagReport{text-align:center;line-height:1.6;font-size:10px}
 #bagReport strong{display:block;color:var(--green-l);font-size:16px;margin:4px 0}
@@ -405,7 +421,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
     <div class="worked"><span>Отработано к сегодняшнему дню</span><b id="workedNow">0ч</b></div>
   </section>
 
-  <section class="sec inc">
+  <section class="sec lotReport" id="lotMonth"></section><section class="sec inc">
     <h2><span id="coinIco" style="margin:0;color:inherit;font-size:inherit"></span>Доход за месяц<span id="incMonth">НОЯБРЬ</span></h2>
     <div class="incrows">
       <label class="inr" for="incAdv">Аванс<span class="money"><input id="incAdv" type="text" inputmode="numeric" placeholder="0" autocomplete="off"></span></label>
@@ -450,7 +466,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
         <b id="yHours">0<small>ч</small></b>
         <button class="btn small" id="yWithX" aria-pressed="false">Показать с подработками</button>
       </div>
-      <h3 class="ytitle"><span id="yIcCoin"></span>Доход за год</h3>
+      <section class="sec lotReport" id="lotYear"></section><h3 class="ytitle"><span id="yIcCoin"></span>Доход за год</h3>
       <div class="yinc">
         <div class="yrow"><span>Аванс</span><b id="yAdv">0 ₽</b></div>
         <div class="yrow"><span>Зарплата</span><b id="ySal">0 ₽</b></div>
@@ -476,6 +492,22 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
   <p class="pvhint">Нажми на фото, чтобы приблизить или отдалить</p>
 </div>
 
+<div class="veil" id="lotVeil" hidden>
+ <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="lotTitle">
+  <div class="dhead"><div class="dtitle" id="lotTitle">Новая партия</div><button class="iconbtn" id="lotClose" aria-label="Закрыть"></button></div>
+  <div class="dbody">
+   <label class="sec lotLine">Номер партии<input id="lotId" inputmode="numeric" maxlength="9" placeholder="№"></label>
+   <div class="sec"><h3>Сырьё</h3><div id="lotKinds"></div></div>
+   <div class="sec"><label for="lotP" class="flourLabel">Поддоны<span>по 15 мешков</span></label>
+    <div class="flourCount"><button class="btn" aria-label="Поддоны минус один">−</button><input id="lotP" inputmode="numeric" maxlength="6"><button class="btn green" aria-label="Поддоны плюс один">+</button></div></div>
+   <div class="sec"><label for="lotB" class="flourLabel">Отдельные мешки<span>по 40 кг</span></label>
+    <div class="flourCount"><button class="btn" aria-label="Отдельные мешки минус один">−</button><input id="lotB" inputmode="numeric" maxlength="6"><button class="btn green" aria-label="Отдельные мешки плюс один">+</button></div></div>
+   <div class="sec lotLine" aria-live="polite"><div id="lotWeight"></div><strong id="lotTons"></strong></div>
+   <button class="btn green" id="lotApply">Сохранить партию</button>
+   <button class="btn small red" id="lotDelete">Удалить партию</button>
+  </div>
+ </div>
+</div>
 <div class="veil" id="dayVeil" hidden>
   <div class="dlg compact" id="dayDlg" role="dialog" aria-modal="true" aria-labelledby="dayTitle">
     <div class="dhead">
@@ -540,6 +572,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
         <div id="noteHint">Фото хранятся на этом телефоне</div>
         <div class="pgrid" id="notePics"></div>
       </div>
+      <section class="sec"><div class="lotLine">Партии за смену<strong id="lotSum"></strong></div><div class="lotFine" id="lotInfo"></div><div id="lotList"></div><button class="btn" id="lotAdd">+ Добавить партию</button></section>
       <button class="linkbtn" id="dReset" hidden>Вернуть как по графику</button>
     </div>
     <div class="actions">
@@ -727,9 +760,9 @@ function fmtLong(k){const d=parseKey(k);return d.getDate()+' '+GEN[d.getMonth()]
 function vacDays(a,b){return Math.round((parseKey(b)-parseKey(a))/864e5)+1}
 function baseType(date){if(vacOf(key(date.getFullYear(),date.getMonth(),date.getDate()))>=0)return 'vac';return schedType(date)}
 function applyVac(from,to){Object.keys(S.days).forEach(k=>{if(k<from||k>to)return;const o=S.days[k];if(o.type==='extra'||o.type==='combo')return;
-  if(o.note||o.rich||o.picIds?.length){o.type='vac';o.hours=0}else delete S.days[k]})}
+  if(o.note||o.rich||o.lots?.length||o.picIds?.length){o.type='vac';o.hours=0}else delete S.days[k]})}
 function cleanupVac(){Object.keys(S.days).forEach(k=>{const o=S.days[k];if(o.type!=='vac'||vacOf(k)>=0)return;
-  if(o.note||o.rich||o.picIds?.length){const d=parseKey(k);o.type=schedType(d);o.hours=baseHours(d.getFullYear(),d.getMonth(),d.getDate(),o.type)}else delete S.days[k]})}
+  if(o.note||o.rich||o.lots?.length||o.picIds?.length){const d=parseKey(k);o.type=schedType(d);o.hours=baseHours(d.getFullYear(),d.getMonth(),d.getDate(),o.type)}else delete S.days[k]})}
 const PATS={'1/2':{t:'1/2',d:'один день работаешь, два дня дома',cyc:3,work:1,s:'08:00',e:'08:00',u:'shift'},
   '2/2':{t:'2/2',d:'два дня работаешь, два дома',cyc:4,work:2,s:'08:00',e:'20:00',u:'shift'},
   '5/2':{t:'5/2',d:'пять рабочих дней, два выходных',cyc:7,work:5,s:'09:00',e:'18:00',u:'day'},
@@ -825,7 +858,7 @@ function render(){tickShift();paintLegend();exportWidget();$('#bannerTitle').tex
     if(f.type==='work'||f.type==='combo')st.shift++;if(f.type==='extra'||f.type==='combo')st.extra++;if(f.type==='off'||f.type==='none')st.off++;if(f.type==='vac')st.vac++;
     st.hours+=counted(f);if(dt<=today)st.done+=counted(f);
     const label=`${d} ${GEN[m].toLowerCase()}: ${f.type==='vac'?'отпуск':f.type==='pre'?'до начала графика':f.type==='none'?'не работал':f.type==='off'?'выходной':(f.type==='work'?'работа':f.type==='extra'?'подработка':'работа и подработка')+(f.hours>0?', '+fh(f.hours):', часы не указаны')}`;
-    h+=`<button class="cell ${cls.join(' ')}" data-d="${d}" aria-label="${label}" style="--x:${colOf(f.col).c}"><span class="face"><b class="num">${d}</b>${f.type!=='off'&&f.type!=='none'&&f.type!=='vac'&&f.hours>0?`<span class="hrs">${fh(f.hours)}</span>`:''}${iconFor(f.type,20,f.col)}${(f.note||f.rich||f.picIds?.length)?'<em class="dot"></em>':''}</span></button>`}
+    h+=`<button class="cell ${cls.join(' ')}" data-d="${d}" aria-label="${label}" style="--x:${colOf(f.col).c}"><span class="face"><b class="num">${d}</b>${f.type!=='off'&&f.type!=='none'&&f.type!=='vac'&&f.hours>0?`<span class="hrs">${fh(f.hours)}</span>`:''}${iconFor(f.type,20,f.col)}${(f.note||f.rich||f.lots?.length||f.picIds?.length)?'<em class="dot"></em>':''}</span></button>`}
   $('#grid').innerHTML=h;
   $('#stats').innerHTML=`
    <div class="st">${I.caseW(26)}<label>${U().many}</label><b>${st.shift}</b></div>
@@ -849,7 +882,117 @@ function periodText(s,e){const next=mins(e)<=mins(s);return (periodHours(s,e)===
 /* ---------- day dialog ---------- */
 let E=null;
 const TYPES=[['work','Работа','var(--red)'],['off','Выходной','var(--green)'],['extra','Подраб.','var(--yellow)'],['combo','Раб+доп',''],['none','Не работал','#454b4f'],['vac','Отпуск','var(--blue)']];
-function openDay(d){const f=info(view.y,view.m,d);E=Object.assign({d},f);if(!E.col)E.col='yellow';E.vacIdx=vacOf(E.k);if(E.vacIdx>=0){E.vacFrom=S.vacs[E.vacIdx].from;E.vacTo=S.vacs[E.vacIdx].to}else{E.vacFrom=null;E.vacTo=null}vacArmed=false;if(E.ex==null)E.ex=E.type==='combo'?Math.min(S.extra,E.hours):0;
+const materials=['КРС','Птица','МКС','Пересыпка','Добавка'];
+const lotColors=['#69df80','#ffc450','#67c7ff','#fc9261','#c59bff'];
+const lotCount=l=>l.p*15+l.b;
+const tonnes=n=>(n*40/1000).toLocaleString('ru-RU',{maximumFractionDigits:2})+' т';
+function lotsOf(day){
+  return Array.isArray(day?.lots)?day.lots.filter(l=>l&&/^\d{1,9}$/.test(l.id)&&[l.p,l.b,l.kind].every(v=>Number.isInteger(v)&&v>=0)&&l.kind<materials.length):[];
+}
+function lotSummary(list){
+  const n=list.length;
+  const word=n%100>=11&&n%100<=14?'партий':n%10===1?'партия':n%10>=2&&n%10<=4?'партии':'партий';
+  return n+' '+word+' · '+sackText(list.reduce((s,l)=>s+lotCount(l),0));
+}
+function lotRow(l,date){
+  const box=document.createElement(date?'div':'button');
+  box.className='lotEntry';
+  box.style.setProperty('--tone',lotColors[l.kind]);
+  const detail=[l.p?l.p+' подд.':'',l.b?l.b+' меш.':''].filter(Boolean).join(' + ');
+  box.innerHTML='<span>№ '+Number(l.id)+(date?'<small class="lotFine">'+date+'</small>':'')+'</span><span>'+materials[l.kind]+'<small class="lotFine">'+detail+'</small></span><span>'+tonnes(lotCount(l))+(date?'':' ›')+'</span>';
+  return box;
+}
+function paintLots(){
+  const list=E.lots;
+  $('#lotSum').textContent=tonnes(list.reduce((s,l)=>s+lotCount(l),0));
+  $('#lotInfo').textContent=lotSummary(list);
+  const el=$('#lotList');el.textContent='';
+  list.forEach((l,i)=>{const row=lotRow(l);row.onclick=()=>openLot(i);el.appendChild(row)});
+}
+let lotIndex=-1,lotKind=0,lotArmed=false;
+const lotInputs=[$('#lotId'),$('#lotP'),$('#lotB')];
+function updateLot(){
+  lotArmed=false;$('#lotDelete').textContent='Удалить партию';
+  const n=+$('#lotP').value*15+Number($('#lotB').value);
+  $('#lotWeight').innerHTML=sackText(n)+'<small class="lotFine">'+(n*40).toLocaleString('ru-RU')+' кг</small>';
+  $('#lotTons').textContent=tonnes(n);
+  Array.from($('#lotKinds').children).forEach((btn,i)=>{
+    btn.classList.toggle('green',lotKind===i);btn.setAttribute('aria-pressed',lotKind===i);
+  });
+}
+materials.forEach((name,i)=>{
+  const btn=document.createElement('button');btn.className='btn small';btn.textContent=name;
+  btn.onclick=()=>{lotKind=i;updateLot();sfx('tap')};$('#lotKinds').appendChild(btn);
+});
+lotInputs.forEach((field,i)=>{
+  field.onfocus=()=>field.select();
+  field.oninput=()=>{field.value=field.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');updateLot()};
+  field.onkeydown=e=>{if(e.key==='Enter')field.blur()};
+  if(!i)return;
+  field.onblur=()=>{if(!field.value)field.value='0'};
+  for(const btn of field.parentElement.querySelectorAll('button'))btn.onclick=()=>{
+    field.value=Math.min(999999,Math.max(0,+field.value+(btn===field.previousElementSibling?-1:1)));updateLot();sfx('tap');
+  };
+});
+function openLot(i){
+  lotIndex=i;
+  const l=E.lots[i],last=E.lots[E.lots.length-1];
+  lotKind=l?.kind??0;
+  $('#lotTitle').textContent=l?'Правка партии':'Новая партия';
+  $('#lotId').value=l?l.id:last&&+last.id<999999999?+last.id+1:'';
+  $('#lotP').value=l?.p??0;$('#lotB').value=l?.b??0;
+  $('#lotDelete').hidden=!l;updateLot();$('#lotVeil').hidden=false;
+  $('#lotVeil .dlg').scrollTop=0;sfx('open');
+}
+function closeLot(){$('#lotVeil').hidden=true}
+$('#lotClose').innerHTML=px(XX,P.white,20);
+$('#lotClose').onclick=closeLot;
+$('#lotAdd').onclick=()=>openLot(-1);
+function finishLot(){
+  closeLot();paintLots();sfx('coin');
+  $('#lotAdd').scrollIntoView({block:'nearest'});
+  toast('Нажми «Сохранить» внизу дня');
+}
+$('#lotApply').onclick=()=>{
+  const l={id:$('#lotId').value,kind:lotKind,p:+$('#lotP').value,b:+$('#lotB').value};
+  if(!+l.id)return toast('Укажи номер партии');
+  if(!lotCount(l))return toast('Укажи поддоны или мешки');
+  if(E.lots.some((v,i)=>i!==lotIndex&&+v.id===+l.id))return toast('Номер уже есть в этой смене');
+  if(lotIndex<0)E.lots.push(l);else E.lots[lotIndex]=l;
+  finishLot();
+};
+$('#lotDelete').onclick=()=>{
+  if(!lotArmed){lotArmed=true;$('#lotDelete').textContent='Точно удалить?';return}
+  E.lots.splice(lotIndex,1);finishLot();
+};
+function productionReport(id,period){
+  const root=$(id),annual=period.length===4,totals=materials.map(()=>0),all=[];
+  let days=0;
+  for(const k of Object.keys(S.days).filter(k=>k.startsWith(period+'-')).sort()){
+    const lots=lotsOf(S.days[k]);if(!lots.length)continue;
+    days++;
+    for(const l of lots){totals[l.kind]+=lotCount(l);all.push({...l,date:k.slice(8,10)+'.'+k.slice(5,7)})}
+  }
+  const max=Math.max(...totals),sum=totals.reduce((a,b)=>a+b,0);
+  root.innerHTML='<div class="lotLine">За '+(annual?'год':'месяц')+' произведено<strong>'+tonnes(sum)+'</strong></div><div class="lotFine">Смен с партиями — '+days+'</div><div class="lotFine">'+lotSummary(all)+'</div>';
+  if(!sum)return;
+  const title=document.createElement('h3');title.textContent='По видам сырья';root.appendChild(title);
+  materials.map((_,i)=>i).sort((a,b)=>totals[b]-totals[a]).forEach(i=>{
+    const bar=document.createElement('div');
+    bar.innerHTML='<div class="lotLine">'+materials[i]+'<span>'+tonnes(totals[i])+'</span></div><div class="lotTrack"><div style="--tone:'+lotColors[i]+';width:'+100*totals[i]/max+'%"></div></div>';
+    root.appendChild(bar);
+  });
+  const button=document.createElement('button'),list=document.createElement('div');
+  button.className='btn small lotToggle';list.hidden=true;
+  const label=annual?'Все партии года':'Все партии месяца';
+  button.textContent=label;
+  button.onclick=()=>{
+    if(!list.children.length)for(const l of all)list.appendChild(lotRow(l,l.date));
+    list.hidden=!list.hidden;button.textContent=list.hidden?label:'Свернуть партии';
+  };
+  root.appendChild(button);root.appendChild(list);
+}
+function openDay(d){const f=info(view.y,view.m,d);E=Object.assign({d},f);E.lots=lotsOf(f);paintLots();if(!E.col)E.col='yellow';E.vacIdx=vacOf(E.k);if(E.vacIdx>=0){E.vacFrom=S.vacs[E.vacIdx].from;E.vacTo=S.vacs[E.vacIdx].to}else{E.vacFrom=null;E.vacTo=null}vacArmed=false;if(E.ex==null)E.ex=E.type==='combo'?Math.min(S.extra,E.hours):0;
   $('#noteAdd').disabled=$('#dSave').disabled=false;initNote(E);$('#pStart').value=E.start;$('#pEnd').value=E.end;
   setEdit(false);paintDay();$('#dayVeil').hidden=false;sfx('open');setTimeout(()=>$('#dClose').focus(),30)}
 const PEN=["......kk",".....kyk","....kyyk","...kyyk.","..kyyk..",".kwyk...","kwwk....","kkk....."];
@@ -994,7 +1137,7 @@ function keepCaret(){const t=document.activeElement;if(!t||!t.closest||!t.closes
   if(caretY>dr.bottom-20||tr.top<dr.top)d.scrollTop+=caretY-dr.bottom+60}, 60)}
 document.addEventListener('focusin',e=>{const t=e.target;if(!t.matches||!t.matches('.dlg #note,.dlg input,.dlg select'))return;if(t===editor)t.closest('.dlg').classList.add('typing');setTimeout(()=>{t.scrollIntoView({block:'center',behavior:'smooth'});keepCaret()},350)});
 document.addEventListener('focusout',e=>{const d=e.target.closest&&e.target.closest('.dlg');if(d)setTimeout(()=>{if(!d.contains(document.activeElement))d.classList.remove('typing')},100)});
-function closeDay(snd){releasePics();$('#dayVeil').hidden=true;if(snd)sfx('close');E=null}
+function closeDay(snd){closeLot();releasePics();$('#dayVeil').hidden=true;if(snd)sfx('close');E=null}
 $('#dClose').onclick=()=>closeDay(true);$('#dCancel').onclick=()=>closeDay(true);
 $('#dSave').onclick=async()=>{
   const day=E;
@@ -1012,7 +1155,8 @@ $('#dSave').onclick=async()=>{
   const picIds=nPics.map(p=>p.id),fields={note:E.note};
   if(editor.querySelector('hr,font,[style]'))fields.rich=encodeNote(editor);
   if(picIds.length)fields.picIds=picIds;
-  const hasNote=E.note||picIds.length||editor.querySelector('hr');
+  if(E.lots.length)fields.lots=E.lots;
+  const hasNote=E.lots.length||E.note||picIds.length||editor.querySelector('hr');
   removePics({picIds:(E.picIds||[]).filter(id=>!picIds.includes(id))});
   if(E.type==='vac'){const to=$('#vacTo').value||E.vacTo;if(!to||to<E.vacFrom){sfx('err');toast('Укажи, по какое число отпуск');return}
     if(E.vacIdx>=0)S.vacs[E.vacIdx].to=to;else vacs().push({from:E.vacFrom,to});
@@ -1069,7 +1213,7 @@ INC.forEach(([k,id])=>{const el=$(id);
 
 /* ---------- year stats ---------- */
 let yv=today.getFullYear(),yWith=false;
-function paintYear(){$('#yrNum').textContent=yv;let sh=0,ex=0,hw=0,ha=0,vc=0;
+function paintYear(){productionReport('#lotYear',String(yv));$('#yrNum').textContent=yv;let sh=0,ex=0,hw=0,ha=0,vc=0;
   for(let m=0;m<12;m++){const n=new Date(yv,m+1,0).getDate();for(let d=1;d<=n;d++){const f=info(yv,m,d),dt=new Date(yv,m,d);
     if(f.type==='vac')vc++;if(dt<=today){if(f.type==='work'||f.type==='combo')sh++;if(f.type==='extra'||f.type==='combo')ex++}
     const h=f.hours||0;ha+=h;hw+=h-extraPart(f)}}
@@ -1260,21 +1404,21 @@ async function fbInit(){paintFb();if(!fbSess())return;fbBusy=true;paintFb();
 var wgT=null;
 function exportWidget(){if(!window.AndroidNet||!AndroidNet.saveWidget)return;clearTimeout(wgT);wgT=setTimeout(()=>{try{
   const out={m:{}};for(let i=-12;i<=24;i++){const d=new Date(today.getFullYear(),today.getMonth()+i,1),y=d.getFullYear(),m=d.getMonth(),n=new Date(y,m+1,0).getDate(),arr=[];
-    for(let dd=1;dd<=n;dd++){const f=info(y,m,dd);arr.push([f.type,f.hours||0,colOf(f.col).c,(f.note||f.rich||f.picIds?.length)?1:0])}out.m[y+'-'+pad(m+1)]=arr}
+    for(let dd=1;dd<=n;dd++){const f=info(y,m,dd);arr.push([f.type,f.hours||0,colOf(f.col).c,(f.note||f.rich||f.lots?.length||f.picIds?.length)?1:0])}out.m[y+'-'+pad(m+1)]=arr}
   AndroidNet.saveWidget(JSON.stringify(out))}catch(e){}},300)}
 $('#wgIco').innerHTML=px(CAL,P.cal,22);
 $('#wgBtn').onclick=()=>{let ok=false;try{ok=AndroidNet.pinWidget()}catch(e){}
   if(ok){sfx('coin');toast('Подтверди добавление виджета')}else{sfx('err');toast('Долгое нажатие на главном экране → Виджеты → WorkCalendar')}};
 window.__openDate=function(k){try{if(!S.setup||!k)return;
-  ['#flourVeil','#dayVeil','#setVeil','#monVeil','#yrVeil','#photoVeil'].forEach(id=>{const e=$(id);if(e)e.hidden=true});
+  ['#lotVeil','#flourVeil','#dayVeil','#setVeil','#monVeil','#yrVeil','#photoVeil'].forEach(id=>{const e=$(id);if(e)e.hidden=true});
   const p2=k.split('-').map(Number);view={y:p2[0],m:p2[1]-1};render();if(p2[2])openDay(p2[2]);else sfx('nav')}catch(e){}};
 /* ---------- misc ---------- */
 let tT;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tT);tT=setTimeout(()=>el.hidden=true,1700)}
-function openMon(){render();paintPhotos();$('#monName').textContent=MONTHS[view.m]+' '+view.y;$('#monVeil').hidden=false;sfx('open')}
+function openMon(){render();productionReport('#lotMonth',mk());paintPhotos();$('#monName').textContent=MONTHS[view.m]+' '+view.y;$('#monVeil').hidden=false;sfx('open')}
 function closeMon(){$('#monVeil').hidden=true;sfx('close')}
 $('#monIco').innerHTML=px(CAL,{k:'#0a3a14',g:'#22b33a',w:'#ffffff',m:'#7d8781'},24);$('#monClose').innerHTML=px(XX,P.white,20);
 $('#mBtn').onclick=openMon;$('#monClose').onclick=closeMon;$('#monDone').onclick=closeMon;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#flourVeil').hidden)closeFlour();else if(!$('#dayVeil').hidden)closeDay(true);else if(!$('#setVeil').hidden)closeSet();else if(!$('#monVeil').hidden)closeMon()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#lotVeil').hidden)closeLot();else if(!$('#flourVeil').hidden)closeFlour();else if(!$('#dayVeil').hidden)closeDay(true);else if(!$('#setVeil').hidden)closeSet();else if(!$('#monVeil').hidden)closeMon()}});
 [$('#dayVeil'),$('#setVeil'),$('#monVeil')].forEach(v=>v.addEventListener('click',e=>{if(e.target===v){v.id==='dayVeil'?closeDay(true):v.id==='setVeil'?closeSet():closeMon()}}));
 render();
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -1414,6 +1558,7 @@ $('#flourReset').onclick=()=>{
 };
 selectFlourMode(flourMode);
 window.__back=function(){
+  if(!$('#lotVeil').hidden){closeLot();return true}
   if(!$('#flourVeil').hidden){closeFlour();return true}
   if(!$('#photoVeil').hidden){closePhoto();return true}
   if(!$('#yrVeil').hidden){closeYear();return true}
