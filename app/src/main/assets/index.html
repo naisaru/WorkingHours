@@ -189,8 +189,12 @@ svg{display:block;image-rendering:pixelated}
 .pvhint{margin:8px 0 0;text-align:center;font-size:7px;color:var(--muted)}
 #flourOpen{justify-content:space-between;font-size:10px}
 #flourPreview,.flourLabel span,#flourHint{color:var(--muted);font-size:8px}
-#flourTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#flourTabs button{font-size:11px;min-height:40px}
+#flourTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#bagReport{text-align:center;line-height:1.6;font-size:10px}
+#bagReport strong{display:block;color:var(--green-l);font-size:16px;margin:4px 0}
+#bagReport div{margin-top:10px;border-top:2px dashed var(--line);padding-top:8px;color:var(--muted)}
+#bagReport b{display:block;color:var(--ink);margin-top:4px}
+#flourTabs button{font-size:9px;padding:0 2px;min-height:40px}
 #flourStanding{color:var(--ink);font-size:12px;margin-bottom:5px}
 #flourVeil .dlg.typing{padding-bottom:14px}
 #flourVeil .dbody{gap:7px}
@@ -323,7 +327,21 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
       <div id="flourTabs" role="group" aria-label="Способ подсчёта">
         <button class="btn" id="byPallet">Поддоны</button>
         <button class="btn" id="byRow">Ряды</button>
+        <button class="btn" id="byBag">Мешки</button>
       </div>
+      <div class="sec" hidden>
+        <label class="flourLabel" for="bagCount">Всего мешков<span>по 40 кг</span></label>
+        <div class="flourCount">
+          <button class="btn" aria-label="Убрать мешок" data-step="-1">−</button>
+          <input id="bagCount" type="text" inputmode="numeric" enterkeyhint="done" maxlength="6" value="0">
+          <button class="btn green" aria-label="Добавить мешок" data-step="1">+</button>
+        </div>
+      </div>
+      <section class="sec" id="bagReport" aria-live="polite" hidden>
+        Общий вес<strong id="bagWeight"></strong>
+        <div>По 15 мешков<b id="pack15"></b></div>
+        <div>По 25 мешков<b id="pack25"></b></div>
+      </section>
       <div class="sec" id="flourResult" aria-live="polite" aria-atomic="true">
         <div id="flourStanding" hidden></div><div id="flourTotal"></div>
         <div id="flourGoal"></div>
@@ -1289,21 +1307,40 @@ const flourKey='wh12_flour',pallets=$('#pallets'),bags=$('#bags');
 let flourArmed=false,byRows=false;
 const rowFields=['#rowSize','#rowCount','#rowLoose'].map(id=>$(id));
 const palletFields=[pallets,bags];
-function selectFlourMode(rows){
-  byRows=rows;
-  for(const field of rowFields)field.closest('.sec').hidden=!rows;
-  for(const field of palletFields)field.closest('.sec').hidden=rows;
-  for(const id of ['#byPallet','#byRow']){
-    const active=(id==='#byRow')===rows;
-    $(id).classList.toggle('green',active);
-    $(id).setAttribute('aria-pressed',active);
+const bagInput=$('#bagCount');
+const flourModes={
+  pallets:{button:$('#byPallet'),fields:palletFields,key:flourKey},
+  rows:{button:$('#byRow'),fields:rowFields,key:flourKey+'_rows'},
+  bags:{button:$('#byBag'),fields:[bagInput],key:flourKey+'_bags'}
+};
+let flourMode='pallets';
+function selectFlourMode(mode){
+  flourMode=mode;
+  byRows=mode==='rows';
+  for(const [name,{button,fields}] of Object.entries(flourModes)){
+    const active=name===mode;
+    for(const field of fields)field.closest('.sec').hidden=!active;
+    button.classList.toggle('green',active);
+    button.setAttribute('aria-pressed',active);
   }
+  $('#flourResult').hidden=mode==='bags';
+  $('#bagReport').hidden=mode!=='bags';
   paintFlour();
 }
-for(const id of ['#byPallet','#byRow'])$(id).onclick=()=>{
-  selectFlourMode(id==='#byRow');sfx('tap');
-  try{localStorage.setItem(flourKey+'_mode',byRows?'rows':'pallets')}catch{}
+for(const [mode,{button}] of Object.entries(flourModes))button.onclick=()=>{
+  selectFlourMode(mode);sfx('tap');
+  try{localStorage.setItem(flourKey+'_mode',mode)}catch{}
 };
+function paintBagReport(total){
+  const weight=(total*40).toLocaleString('ru-RU')+' кг';
+  $('#bagWeight').textContent=weight;
+  $('#flourPreview').textContent=weight;
+  for(const size of [15,25]){
+    const n=Math.floor(total/size),r=total%size;
+    const word=n%100>=11&&n%100<=14?'поддонов':n%10===1?'поддон':n%10>=2&&n%10<=4?'поддона':'поддонов';
+    $('#pack'+size).textContent=n+' '+word+(r?' + '+sackText(r):' · без остатка');
+  }
+}
 function sackText(n){
   const u=n%10;
   return n+' '+(n%100>=11&&n%100<=14?'мешков':u===1?'мешок':u>=2&&u<=4?'мешка':'мешков');
@@ -1313,6 +1350,7 @@ function flourDisarm(){
 }
 function paintFlour(){
   flourDisarm();
+  if(flourMode==='bags')return paintBagReport(+bagInput.value);
   const [size,count,loose]=rowFields.map(field=>Number(field.value));
   const total=byRows?size*count+loose:Number(pallets.value)*15+Number(bags.value);
   const rest=total%25,need=total===0?25:(25-rest)%25;
@@ -1342,21 +1380,20 @@ function paintFlour(){
 }
 function saveFlour(){
   paintFlour();
-  try{localStorage.setItem(byRows?flourKey+'_rows':flourKey,JSON.stringify((byRows?rowFields:palletFields).map(field=>+field.value)))}catch{toast('Не удалось запомнить расчёт')}
+  try{const {key,fields}=flourModes[flourMode];localStorage.setItem(key,JSON.stringify(fields.map(field=>+field.value)))}catch{toast('Не удалось запомнить расчёт')}
+}
+for(const {key,fields} of Object.values(flourModes)){
+  try{
+    const values=JSON.parse(localStorage.getItem(key));
+    if(Array.isArray(values)&&values.length===fields.length&&values.every(v=>Number.isInteger(v)&&v>=0&&v<=999999))
+      fields.forEach((field,i)=>field.value=values[i]);
+  }catch{}
 }
 try{
-  const saved=JSON.parse(localStorage.getItem(flourKey));
-  if(Array.isArray(saved)&&saved.length===2&&saved.every(n=>Number.isInteger(n)&&n>=0&&n<=999999)){
-    pallets.value=saved[0];bags.value=saved[1];
-  }
+  const mode=localStorage.getItem(flourKey+'_mode');
+  if(Object.keys(flourModes).includes(mode))flourMode=mode;
 }catch{}
-try{
-  const values=JSON.parse(localStorage.getItem(flourKey+'_rows'));
-  if(Array.isArray(values)&&values.length===3&&values.every(v=>Number.isInteger(v)&&v>=0&&v<=999999))
-    rowFields.forEach((field,i)=>field.value=values[i]);
-  byRows=localStorage.getItem(flourKey+'_mode')==='rows';
-}catch{}
-for(const field of [...palletFields,...rowFields]){
+for(const field of [...palletFields,...rowFields,bagInput]){
   field.onfocus=()=>field.select();
   field.oninput=()=>{field.value=field.value.replace(/\D/g,'').replace(/^0+(?=\d)/,'');saveFlour()};
   field.onblur=()=>{if(!field.value)field.value='0'};
@@ -1372,10 +1409,10 @@ function closeFlour(){$('#flourVeil').hidden=true;$('#flourOpen').focus();sfx('c
 $('#flourClose').onclick=$('#flourDone').onclick=closeFlour;
 $('#flourReset').onclick=()=>{
   if(!flourArmed){flourArmed=true;$('#flourReset').textContent='Точно?';return}
-  for(const field of byRows?rowFields:palletFields)field.value='0';
+  for(const field of flourModes[flourMode].fields)field.value='0';
   saveFlour();sfx('tap');
 };
-selectFlourMode(byRows);
+selectFlourMode(flourMode);
 window.__back=function(){
   if(!$('#flourVeil').hidden){closeFlour();return true}
   if(!$('#photoVeil').hidden){closePhoto();return true}
