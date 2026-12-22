@@ -1077,7 +1077,8 @@ function wireLotInput(field,i){
     field.value=Math.min(999999,Math.max(0,+field.value+(btn===field.previousElementSibling?-1:1)));updateLot();sfx('tap');
   };
 }
-function openLot(i){if(!editingDay())return;
+function allowLotEdit(){return editingDay()&&E.type!=='off'&&E.type!=='extra'}
+function openLot(i){if(!allowLotEdit())return;
   lotIndex=i;
   const l=E.lots[i],last=E.lots[E.lots.length-1];
   lotKind=l?.kind??0;
@@ -1177,18 +1178,22 @@ for(const btn of foldHeads){
       body.scrollTop=btn.getBoundingClientRect().top-body.getBoundingClientRect().top-8;
   };
 }
+function syncLotVisibility(){
+  $('#lotsFold').hidden=!allowLotEdit();
+  $('#dayLots').hidden=editingDay()?!allowLotEdit():!E.lots.length;
+}
 function setEdit(on){
   $('#dayDlg').classList.toggle('compact',!on);
   $('#dEdit').setAttribute('aria-expanded',on);
   editor.contentEditable=String(on);
   editor.setAttribute('aria-readonly',String(!on));
   $('#dayNote').hidden=!on&&!editor.textContent.trim()&&!editor.querySelector('hr')&&!nPics.length;
-  $('#dayLots').hidden=!on&&!E.lots.length;
+  syncLotVisibility();
   paintLots();
   $('#dayDlg .dbody').scrollTop=0;
   if(on){
     $('#editDate').textContent=E.d+' '+GEN[view.m].toLowerCase()+' · '+['ВС','ПН','ВТ','СР','ЧТ','ПТ','СБ'][new Date(view.y,view.m,E.d).getDay()];
-    showFold(E.lots.length?$('#lotsFold'):$('#shiftFold'));
+    showFold(allowLotEdit()&&E.lots.length?$('#lotsFold'):$('#shiftFold'));
   }
   $('#dayDlg').scrollTop=0;
 }
@@ -1199,7 +1204,7 @@ function paintSum(){const t=E.type;$('#sumIco').innerHTML=t==='pre'?px(CLOCK,P.c
   if(t==='off'||t==='none'||t==='pre'||t==='vac'){$('#sumLabel').textContent='Тип дня';$('#sumVal').textContent=names[t];$('#sumVal').style.fontSize='13px';$('#sumHint').textContent=''}
   else{$('#sumLabel').textContent=names[t]+': отработано';$('#sumVal').style.fontSize='';$('#sumVal').textContent=E.hours>0?fh(E.hours):'—';
     $('#sumHint').textContent=E.hours>0?(t==='extra'?'':periodText(E.start,E.end))+(t==='combo'?' · подработка '+fh(E.ex):''):'Часы ещё не указаны'}}
-function paintDay(){const dt=new Date(view.y,view.m,E.d);paintSum();updateFoldLabels();
+function paintDay(){const dt=new Date(view.y,view.m,E.d);paintSum();syncLotVisibility();updateFoldLabels();
   const t=$('#dTile');t.className='tile '+(E.type==='combo'?'combo':'');const xc=colOf(E.col).c;t.style.setProperty('--x',xc);$('#types').style.setProperty('--x',xc);
   t.style.setProperty('--c',E.type==='vac'?'var(--blue)':E.type==='pre'?'#2c3134':E.type==='none'?'#454b4f':E.type==='off'?'var(--green)':E.type==='work'?'var(--red)':E.type==='extra'?xc:'var(--red)');
   t.innerHTML=`<b>${E.d}</b><span>${GEN[view.m]}</span>${iconFor(E.type,30,E.col)}<em>${WDF[dt.getDay()]}</em>`;
