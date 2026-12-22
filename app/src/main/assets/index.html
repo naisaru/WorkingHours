@@ -1064,7 +1064,6 @@ $('#lotApply').onclick=()=>{
   if(lotStores.length>1)l.warehouses=lotStores.slice();
   if(!+l.id)return toast('Укажи номер партии');
   if(!lotCount(l))return toast('Укажи поддоны или мешки');
-  if(E.lots.some((v,i)=>i!==lotIndex&&+v.id===+l.id))return toast('Номер уже есть в этой смене');
   if(lotIndex<0)E.lots.push(l);else E.lots[lotIndex]=l;
   finishLot();
 };
