@@ -212,6 +212,8 @@ svg{display:block;image-rendering:pixelated}
 #lotId{width:48%;color:var(--ink);font:13px var(--font);padding:12px 4px;background:#0b0d0e;border:0;text-align:center;user-select:text}
 .lotLine,.lotEntry{display:flex;align-items:center;justify-content:space-between;font-size:10px;line-height:1.55;gap:6px;flex-wrap:wrap}
 .lotLine strong{color:var(--green-l);font-size:15px;font-weight:400}
+#lotMonth button.lotEntry{cursor:pointer}
+#lotMonth button.lotEntry:active{background:var(--line)}
 .lotEntry{width:100%;margin:7px 0;padding:9px 8px;clip-path:var(--notch);color:var(--ink);background:var(--panel2);border:0;border-left:5px solid var(--tone);font-family:var(--font);text-align:left}
 .lotEntry span:first-child{color:var(--tone);font-size:9px}
 .lotEntry span:nth-child(2){flex:1;min-width:105px}
@@ -1010,10 +1012,21 @@ function lotSummary(list){
   const word=n%100>=11&&n%100<=14?'партий':n%10===1?'партия':n%10>=2&&n%10<=4?'партии':'партий';
   return n+' '+word+' · '+sackText(list.reduce((s,l)=>s+lotCount(l),0));
 }
-function lotRow(l,date){
+function lotRow(l,date,linkDay=false){
   const readOnly=!!date||!editingDay();
-  const box=document.createElement(readOnly?'div':'button');
+  const box=document.createElement(readOnly&&!linkDay?'div':'button');
   box.className='lotEntry';
+  if(linkDay){
+    box.type='button';
+    box.onclick=()=>{
+      const date=parseKey(l.dayKey);
+      if(date.getFullYear()!==view.y||date.getMonth()!==view.m)return;
+      monthReturn={top:$('#monVeil .dlg').scrollTop,index:Array.from(box.parentElement.children).indexOf(box)};
+      $('#monVeil').hidden=true;
+      openDay(date.getDate());
+      $('#dayDlg').scrollTop=0;
+    };
+  }
   box.style.setProperty('--tone',lotColors[l.kind]);
   const detail=[l.p?l.p+' подд.':'',l.b?l.b+' меш.':''].filter(Boolean).join(' + ');
   box.innerHTML='<span>№ '+Number(l.id)+(date?'<small class="lotFine">'+date+'</small>':'')+'</span><span>'+materials[l.kind]+'<small class="lotFine">'+detail+'</small></span><span>' +tonnes(lotCount(l))+'</span>';
@@ -1120,7 +1133,7 @@ function productionReport(id,period){
   for(const k of Object.keys(S.days).filter(k=>k.startsWith(period+'-')).sort()){
     const lots=lotsOf(S.days[k]);if(!lots.length)continue;
     days++;
-    for(const l of lots){totals[l.kind]+=lotCount(l);all.push({...l,date:k.slice(8,10)+'.'+k.slice(5,7)})}
+    for(const l of lots){totals[l.kind]+=lotCount(l);all.push({...l,dayKey:k,date:k.slice(8,10)+'.'+k.slice(5,7)})}
   }
   const max=Math.max(...totals),sum=totals.reduce((a,b)=>a+b,0);
   root.innerHTML='<div class="lotLine">За '+(annual?'год':'месяц')+' произведено<strong>'+tonnes(sum)+'</strong></div><div class="lotFine">Смен с партиями — '+days+'</div><div class="lotFine">'+lotSummary(all)+'</div>';
@@ -1136,7 +1149,7 @@ function productionReport(id,period){
   const label=annual?'Все партии года':'Все партии месяца';
   button.textContent=label;
   button.onclick=()=>{
-    if(!list.children.length)for(const l of all)list.appendChild(lotRow(l,l.date));
+    if(!list.children.length)for(const l of all)list.appendChild(lotRow(l,l.date,!annual));
     list.hidden=!list.hidden;button.textContent=list.hidden?label:'Свернуть партии';
   };
   root.appendChild(button);root.appendChild(list);
@@ -1336,7 +1349,19 @@ function keepCaret(){const t=document.activeElement;if(!t||!t.closest||!t.closes
   if(caretY>dr.bottom-20||tr.top<dr.top)d.scrollTop+=caretY-dr.bottom+60}, 60)}
 document.addEventListener('focusin',e=>{const t=e.target;if(!t.matches||!t.matches('.dlg #note,.dlg input,.dlg select'))return;if(t===editor)t.closest('.dlg').classList.add('typing');setTimeout(()=>{t.scrollIntoView({block:'center',behavior:'smooth'});keepCaret()},350)});
 document.addEventListener('focusout',e=>{const d=e.target.closest&&e.target.closest('.dlg');if(d)setTimeout(()=>{if(!d.contains(document.activeElement))d.classList.remove('typing')},100)});
-function closeDay(snd){closeLot();releasePics();$('#dayVeil').hidden=true;if(snd)sfx('close');E=null}
+let monthReturn=null;
+function closeDay(snd,reopening=false){
+  closeLot();releasePics();$('#dayVeil').hidden=true;if(snd)sfx('close');E=null;
+  if(monthReturn&&!reopening){
+    const {top,index}=monthReturn;monthReturn=null;
+    productionReport('#lotMonth',mk());
+    $('#lotMonth .lotToggle')?.click();
+    $('#monVeil').hidden=false;
+    const rows=document.querySelectorAll('#lotMonth .lotEntry');
+    (rows[Math.min(index,rows.length-1)]||$('#mBtn')).focus({preventScroll:true});
+    $('#monVeil .dlg').scrollTop=top;
+  }
+}
 $('#dClose').onclick=()=>closeDay(true);$('#dCancel').onclick=()=>closeDay(true);
 $('#dSave').onclick=async()=>{if(!editingDay())return;
   const day=E;
@@ -1369,7 +1394,7 @@ $('#dSave').onclick=async()=>{if(!editingDay())return;
   const same=E.type===t&&E.hours===baseHours(view.y,view.m,E.d,t)&&E.start===S.start&&E.end===S.end&&!hasNote;
   if(same)delete S.days[E.k];else S.days[E.k]={type:E.type,hours:E.hours,start:E.start,end:E.end,...fields};if(E.type==='combo')S.days[E.k].ex=E.ex;if(E.type==='extra'||E.type==='combo'){S.days[E.k].col=E.col;if(E.cnt)S.days[E.k].cnt=true}
   store();sfx('save');closeDay(false);render();toast('Сохранено')};
-$('#dReset').onclick=()=>{removePics(E);delete S.days[E.k];store();const d=E.d;sfx('coin');closeDay(false);render();openDay(d)};
+$('#dReset').onclick=()=>{removePics(E);delete S.days[E.k];store();const d=E.d;sfx('coin');closeDay(false,true);render();openDay(d)};
 
 /* ---------- settings ---------- */
 function paintSet(){renderPats($('#setPats'),'sp',S.pattern,S.start,S.end,S.offDays,S.unit);$('#anchorSec').hidden=S.pattern==='free';
@@ -1617,7 +1642,7 @@ window.__openDate=function(k){try{if(!S.setup||!k)return;
   const p2=k.split('-').map(Number);view={y:p2[0],m:p2[1]-1};render();if(p2[2])openDay(p2[2]);else sfx('nav')}catch(e){}};
 /* ---------- misc ---------- */
 let tT;function toast(t){const el=$('#toast');el.textContent=t;el.hidden=false;clearTimeout(tT);tT=setTimeout(()=>el.hidden=true,1700)}
-function openMon(){render();productionReport('#lotMonth',mk());paintPhotos();$('#monName').textContent=MONTHS[view.m]+' '+view.y;$('#monVeil').hidden=false;sfx('open')}
+function openMon(){monthReturn=null;render();productionReport('#lotMonth',mk());paintPhotos();$('#monName').textContent=MONTHS[view.m]+' '+view.y;$('#monVeil').hidden=false;sfx('open')}
 function closeMon(){$('#monVeil').hidden=true;sfx('close')}
 $('#monIco').innerHTML=px(CAL,{k:'#0a3a14',g:'#22b33a',w:'#ffffff',m:'#7d8781'},24);$('#monClose').innerHTML=px(XX,P.white,20);
 $('#mBtn').onclick=openMon;$('#monClose').onclick=closeMon;$('#monDone').onclick=closeMon;
