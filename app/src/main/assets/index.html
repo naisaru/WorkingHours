@@ -189,6 +189,17 @@ svg{display:block;image-rendering:pixelated}
 .pvscroll img{display:block;width:100%;height:auto;max-width:none;image-rendering:auto}
 .pvscroll.zoom img{width:260%}
 .pvhint{margin:8px 0 0;text-align:center;font-size:7px;color:var(--muted)}
+#flourVeil{z-index:35}
+#findNotes{font-size:10px}
+#noteQuery{margin:0;width:100%;user-select:text}
+#noteHits{display:grid;gap:7px}
+#noteHits button{display:block;width:100%;text-align:left;padding:12px;line-height:1.75;font-size:10px;overflow-wrap:anywhere;white-space:normal}
+#noteHits b{display:block;font-weight:400;color:var(--green-l);margin-bottom:5px}
+#noteHits mark{background:var(--yellow);color:black}
+#searchVeil .dlg{display:flex;flex-direction:column;overflow:hidden;padding-bottom:10px}
+#searchVeil .dbody{min-height:0}
+#noteHits{overflow:auto;min-height:0;grid-auto-rows:max-content}
+#searchVeil .dhead,#noteQuery,#hitCount{flex-shrink:0}
 #flourOpen{justify-content:space-between;font-size:10px}
 #flourPreview,.flourLabel span,#flourHint{color:var(--muted);font-size:8px}
 #lotVeil{z-index:26}
@@ -348,12 +359,22 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
     <div class="shiftLine"><span id="shiftLabel"></span><b role="timer" id="shiftLeft"></b></div>
     <div class="shiftTrack" aria-hidden="true"><div id="shiftFill"></div></div>
   </section>
+  <button class="btn" id="findNotes">Поиск по заметкам</button>
   <button class="btn" id="flourOpen"><span>Калькулятор муки</span><span id="flourPreview"></span></button>
   <section class="panel legend" id="legend"></section>
 
   <div class="bye"><span id="h1"></span>Хорошего месяца!<span id="h2"></span></div>
 </div>
 
+<div class="veil" id="searchVeil" hidden>
+ <div class="dlg" role="dialog" aria-modal="true" aria-label="Поиск по заметкам">
+  <div class="dhead"><div class="dtitle">Все заметки</div><button id="searchClose" class="iconbtn" aria-label="Закрыть"></button></div>
+  <div class="dbody">
+   <input type="search" class="fbin" id="noteQuery" placeholder="Поиск по всем годам" aria-label="Текст заметки">
+   <div id="hitCount" class="lotFine" role="status"></div><div id="noteHits"></div>
+  </div>
+ </div>
+</div>
 <div class="veil" id="flourVeil" hidden>
   <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="flourTitle">
     <div class="dhead"><div class="dtitle" id="flourTitle">Мешки с мукой</div>
@@ -705,7 +726,9 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
       <div class="sec" id="wgSec" hidden>
         <h3><span id="wgIco"></span>Виджет</h3>
         <p class="acct">Календарь на главном экране: листай месяцы стрелками, нажми на день, и он откроется здесь.</p>
-        <button class="btn small" id="wgBtn" style="width:100%">Добавить виджет на экран</button>
+        <button class="btn small" id="wgBtn" style="width:100%">Добавить календарь</button>
+        <p class="acct">Считай поддоны и мешки на главном экране. Нажми на вес, чтобы открыть калькулятор.</p>
+        <button class="btn small" id="pinFlour" style="width:100%">Добавить калькулятор</button>
       </div>
       <button class="btn" id="openYear"><span id="yrBtnIco"></span>Статистика за год</button>
       <div class="sec">
@@ -1349,9 +1372,55 @@ function keepCaret(){const t=document.activeElement;if(!t||!t.closest||!t.closes
   if(caretY>dr.bottom-20||tr.top<dr.top)d.scrollTop+=caretY-dr.bottom+60}, 60)}
 document.addEventListener('focusin',e=>{const t=e.target;if(!t.matches||!t.matches('.dlg #note,.dlg input,.dlg select'))return;if(t===editor)t.closest('.dlg').classList.add('typing');setTimeout(()=>{t.scrollIntoView({block:'center',behavior:'smooth'});keepCaret()},350)});
 document.addEventListener('focusout',e=>{const d=e.target.closest&&e.target.closest('.dlg');if(d)setTimeout(()=>{if(!d.contains(document.activeElement))d.classList.remove('typing')},100)});
+let searchReturn=null;
+const searchBox=$('#searchVeil'),query=$('#noteQuery'),hits=$('#noteHits');
+const normalizeNote=t=>t.toLowerCase().replace(/ё/g,'е');
+function searchNotes(){
+  const q=normalizeNote(query.value.trim().replace(/\s+/g,' '));
+  hits.textContent='';
+  const frag=document.createDocumentFragment();
+  for(const key of Object.keys(S.days).sort().reverse()){
+    const item=S.days[key],txt=String(item.note||'').replace(/\s+/g,' ').trim();
+    if(!txt&&!item.picIds?.length)continue;
+    const pos=normalizeNote(txt).indexOf(q);
+    if(pos<0)continue;
+    const dt=parseKey(key),btn=document.createElement('button'),title=document.createElement('b');
+    btn.className='btn';
+    title.textContent=dt.getDate()+' '+GEN[dt.getMonth()].toLowerCase()+' '+dt.getFullYear();
+    btn.appendChild(title);
+    const start=Math.max(0,pos-32),end=Math.min(txt.length,pos+q.length+65);
+    btn.append((start?'…':'')+txt.slice(start,pos));
+    if(q){
+      const mark=document.createElement('mark');mark.textContent=txt.slice(pos,pos+q.length);btn.appendChild(mark);
+    }
+    btn.append(txt.slice(pos+q.length,end)+(end<txt.length?'…':''));
+    if(item.picIds?.length)btn.append(' · Фото '+item.picIds.length);
+    btn.onclick=()=>{
+      searchReturn={top:hits.scrollTop,previous:{...view}};
+      query.blur();searchBox.hidden=true;
+      view={y:dt.getFullYear(),m:dt.getMonth()};render();openDay(dt.getDate());
+      $('#dayDlg').scrollTop=0;
+      requestAnimationFrame(()=>$('#dayNote').scrollIntoView({block:'nearest'}));
+    };
+    frag.appendChild(btn);
+  }
+  $('#hitCount').textContent=frag.childElementCount?'Заметок — '+frag.childElementCount:q?'Совпадений нет':'Пока нет заметок';
+  hits.appendChild(frag);hits.scrollTop=0;
+}
+query.oninput=searchNotes;
+query.onkeydown=e=>{if(e.key==='Enter')query.blur()};
+$('#findNotes').onclick=()=>{query.value='';searchBox.hidden=false;searchNotes();query.focus();sfx('open')};
+function closeSearch(){query.blur();searchBox.hidden=true;sfx('close')}
+$('#searchClose').innerHTML=px(XX,P.white,20);
+$('#searchClose').onclick=closeSearch;
+searchBox.onclick=e=>{if(e.target===searchBox)closeSearch()};
 let monthReturn=null;
 function closeDay(snd,reopening=false){
   closeLot();releasePics();$('#dayVeil').hidden=true;if(snd)sfx('close');E=null;
+  if(searchReturn&&!reopening){
+    const {top,previous}=searchReturn;searchReturn=null;
+    view=previous;render();searchBox.hidden=false;searchNotes();hits.scrollTop=top;
+  }
   if(monthReturn&&!reopening){
     const {top,index}=monthReturn;monthReturn=null;
     productionReport('#lotMonth',mk());
@@ -1637,6 +1706,8 @@ $('#wgIco').innerHTML=px(CAL,P.cal,22);
 $('#wgBtn').onclick=()=>{let ok=false;try{ok=AndroidNet.pinWidget()}catch(e){}
   if(ok){sfx('coin');toast('Подтверди добавление виджета')}else{sfx('err');toast('Долгое нажатие на главном экране → Виджеты → WorkCalendar')}};
 window.__openDate=function(k){try{if(!S.setup||!k)return;
+  if(k==='flour'){window.syncPallets();selectFlourMode('pallets');$('#flourOpen').click();return}
+  searchBox.hidden=true;searchReturn=null;monthReturn=null;
   hideStores();
   ['#lotVeil','#flourVeil','#dayVeil','#setVeil','#monVeil','#yrVeil','#photoVeil'].forEach(id=>{const e=$(id);if(e)e.hidden=true});
   const p2=k.split('-').map(Number);view={y:p2[0],m:p2[1]-1};render();if(p2[2])openDay(p2[2]);else sfx('nav')}catch(e){}};
@@ -1646,7 +1717,7 @@ function openMon(){monthReturn=null;render();productionReport('#lotMonth',mk());
 function closeMon(){$('#monVeil').hidden=true;sfx('close')}
 $('#monIco').innerHTML=px(CAL,{k:'#0a3a14',g:'#22b33a',w:'#ffffff',m:'#7d8781'},24);$('#monClose').innerHTML=px(XX,P.white,20);
 $('#mBtn').onclick=openMon;$('#monClose').onclick=closeMon;$('#monDone').onclick=closeMon;
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!storeDialog.hidden)hideStores();else if(!$('#lotVeil').hidden)closeLot();else if(!$('#flourVeil').hidden)closeFlour();else if(!$('#dayVeil').hidden)closeDay(true);else if(!$('#setVeil').hidden)closeSet();else if(!$('#monVeil').hidden)closeMon()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!searchBox.hidden)closeSearch();else if(!storeDialog.hidden)hideStores();else if(!$('#lotVeil').hidden)closeLot();else if(!$('#flourVeil').hidden)closeFlour();else if(!$('#dayVeil').hidden)closeDay(true);else if(!$('#setVeil').hidden)closeSet();else if(!$('#monVeil').hidden)closeMon()}});
 [$('#dayVeil'),$('#setVeil'),$('#monVeil')].forEach(v=>v.addEventListener('click',e=>{if(e.target===v){v.id==='dayVeil'?closeDay(true):v.id==='setVeil'?closeSet():closeMon()}}));
 render();
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
@@ -1750,7 +1821,22 @@ function paintFlour(){
   Array.from($('#flourBar').children).forEach((el,i)=>el.classList.toggle('filled',i<(total&&!rest?25:rest)));
   $('#flourPreview').textContent=total?(need?'До '+target+' т: '+need+' шт.':'Ровно '+target+' т'):'25 мешков = 1 т';
 }
+$('#pinFlour').onclick=()=>{
+  try{if(AndroidNet.pinFlour())return}catch{}
+  toast('Удерживай рабочий стол → Виджеты → WorkCalendar');
+};
+window.syncPallets=()=>{
+  if(!window.AndroidNet?.getPallets)return;
+  try{
+    const counts=JSON.parse(AndroidNet.getPallets(+pallets.value,+bags.value));
+    if(+pallets.value===counts[0]&&+bags.value===counts[1])return;
+    [pallets.value,bags.value]=counts;
+    paintFlour();
+    localStorage.setItem(flourKey,JSON.stringify(counts));
+  }catch{}
+};
 function saveFlour(){
+  if(flourMode==='pallets'&&window.AndroidNet?.setPallets)AndroidNet.setPallets(+pallets.value,+bags.value);
   paintFlour();
   try{const {key,fields}=flourModes[flourMode];localStorage.setItem(key,JSON.stringify(fields.map(field=>+field.value)))}catch{toast('Не удалось запомнить расчёт')}
 }
@@ -1785,10 +1871,12 @@ $('#flourReset').onclick=()=>{
   saveFlour();sfx('tap');
 };
 selectFlourMode(flourMode);
+window.syncPallets();
 window.__back=function(){
+  if(!$('#flourVeil').hidden){closeFlour();return true}
+  if(!searchBox.hidden){closeSearch();return true}
   if(!storeDialog.hidden){hideStores();return true}
   if(!$('#lotVeil').hidden){closeLot();return true}
-  if(!$('#flourVeil').hidden){closeFlour();return true}
   if(!$('#photoVeil').hidden){closePhoto();return true}
   if(!$('#yrVeil').hidden){closeYear();return true}
   if(!$('#dayVeil').hidden){closeDay(true);return true}

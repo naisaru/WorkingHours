@@ -109,6 +109,11 @@ public class MainActivity extends Activity {
     }
 
     // Нажатие на день или месяц в виджете: wh://day/2026-11-12 или wh://month/2026-11
+    @Override protected void onResume() {
+        super.onResume();
+        if (pageReady && web != null) web.evaluateJavascript("window.syncPallets && window.syncPallets()", null);
+    }
+
     private void takeOpenRequest(Intent intent) {
         if (intent == null || intent.getData() == null) return;
         Uri u = intent.getData();
@@ -153,6 +158,24 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void saveWidget(final String json) {
             new Thread(() -> CalendarWidget.saveData(getApplicationContext(), json)).start();
+        }
+
+        @JavascriptInterface
+        public String getPallets(int p, int b) {
+            return FlourWidget.read(getApplicationContext(), p, b);
+        }
+
+        @JavascriptInterface
+        public void setPallets(int p, int b) {
+            FlourWidget.save(getApplicationContext(), p, b);
+        }
+
+        @JavascriptInterface
+        public boolean pinFlour() {
+            if (Build.VERSION.SDK_INT < 26) return false;
+            AppWidgetManager m = getSystemService(AppWidgetManager.class);
+            return m != null && m.isRequestPinAppWidgetSupported() &&
+                m.requestPinAppWidget(new ComponentName(MainActivity.this, FlourWidget.class), null, null);
         }
 
         @JavascriptInterface

@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:layout_width="match_parent" android:layout_height="match_parent" android:background="#1f2224"
+ android:orientation="vertical" android:padding="5dp" android:gravity="center">
+ <TextView android:id="@+id/flour_total" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:textColor="#65df77" android:background="#141617" android:textStyle="bold" android:fontFamily="monospace" android:textSize="14sp" android:text="Калькулятор муки"/>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.1" android:orientation="horizontal" android:layout_marginTop="3dp">
+  <TextView android:id="@+id/flour_pm" android:layout_width="48dp"  android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="22sp" android:background="#394043" android:text="−" android:contentDescription="Убрать поддон"/>
+  <TextView android:id="@+id/flour_p" android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="3dp" android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="14sp" android:background="#141617" android:text="Поддоны" />
+  <TextView android:id="@+id/flour_pp" android:layout_width="48dp"  android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="22sp" android:background="#147b31" android:text="+" android:contentDescription="Добавить поддон"/>
+ </LinearLayout>
+ <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.1" android:orientation="horizontal" android:layout_marginTop="3dp">
+  <TextView android:id="@+id/flour_bm" android:layout_width="48dp"  android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="22sp" android:background="#394043" android:text="−" android:contentDescription="Убрать мешок"/>
+  <TextView android:id="@+id/flour_b" android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="3dp" android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="14sp" android:background="#141617" android:text="Мешки" />
+  <TextView android:id="@+id/flour_bp" android:layout_width="48dp"  android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="22sp" android:background="#147b31" android:text="+" android:contentDescription="Добавить мешок"/>
+ </LinearLayout>
+</LinearLayout>
