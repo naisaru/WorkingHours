@@ -161,13 +161,13 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public String getPallets(int p, int b) {
-            return FlourWidget.read(getApplicationContext(), p, b);
+        public String getFlour(int mode,int p,int b,int width,int rows,int loose,int bags) {
+            return FlourWidget.read(getApplicationContext(), Math.max(0,Math.min(2,mode)),new int[]{p,b,width,rows,loose,bags});
         }
 
         @JavascriptInterface
-        public void setPallets(int p, int b) {
-            FlourWidget.save(getApplicationContext(), p, b);
+        public void setFlour(int mode,int p,int b,int width,int rows,int loose,int bags) {
+            FlourWidget.save(getApplicationContext(),mode,new int[]{p,b,width,rows,loose,bags});
         }
 
         @JavascriptInterface

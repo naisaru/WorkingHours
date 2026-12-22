@@ -1,3 +1,4 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
- android:minWidth="250dp" android:minHeight="140dp" android:resizeMode="horizontal"
+ android:minWidth="250dp" android:minHeight="330dp" android:targetCellWidth="4" android:targetCellHeight="5"
+ android:minResizeWidth="220dp" android:minResizeHeight="290dp" android:resizeMode="horizontal|vertical"
  android:initialLayout="@layout/widget_flour" android:updatePeriodMillis="0" android:widgetCategory="home_screen"/>

@@ -1,15 +1,53 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
- android:layout_width="match_parent" android:layout_height="match_parent" android:background="#1f2224"
- android:orientation="vertical" android:padding="5dp" android:gravity="center">
- <TextView android:id="@+id/flour_total" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:textColor="#65df77" android:background="#141617" android:textStyle="bold" android:fontFamily="monospace" android:textSize="14sp" android:text="Калькулятор муки"/>
- <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.1" android:orientation="horizontal" android:layout_marginTop="3dp">
-  <TextView android:id="@+id/flour_pm" android:layout_width="48dp"  android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="22sp" android:background="#394043" android:text="−" android:contentDescription="Убрать поддон"/>
-  <TextView android:id="@+id/flour_p" android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="3dp" android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="14sp" android:background="#141617" android:text="Поддоны" />
-  <TextView android:id="@+id/flour_pp" android:layout_width="48dp"  android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="22sp" android:background="#147b31" android:text="+" android:contentDescription="Добавить поддон"/>
- </LinearLayout>
- <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1.1" android:orientation="horizontal" android:layout_marginTop="3dp">
-  <TextView android:id="@+id/flour_bm" android:layout_width="48dp"  android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="22sp" android:background="#394043" android:text="−" android:contentDescription="Убрать мешок"/>
-  <TextView android:id="@+id/flour_b" android:layout_width="0dp" android:layout_weight="1" android:layout_marginHorizontal="3dp" android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="14sp" android:background="#141617" android:text="Мешки" />
-  <TextView android:id="@+id/flour_bp" android:layout_width="48dp"  android:layout_height="match_parent" android:gravity="center" android:textColor="#ffffff" android:textStyle="bold" android:textSize="22sp" android:background="#147b31" android:text="+" android:contentDescription="Добавить мешок"/>
- </LinearLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#1f2224">
+<ImageView android:id="@+id/fw_screen" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitXY" android:importantForAccessibility="no"/>
+<LinearLayout android:id="@+id/fw_main" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="46">
+<TextView android:id="@+id/fw_open" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout><LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="46">
+<TextView android:id="@+id/fw_tab0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_tab1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_tab2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout><LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="142">
+<TextView android:id="@+id/fw_result" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout><LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="198" android:orientation="vertical">
+<LinearLayout android:id="@+id/fw_row0" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+<TextView android:id="@+id/fw_minus0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_input0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_plus0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
 </LinearLayout>
+<LinearLayout android:id="@+id/fw_row1" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+<TextView android:id="@+id/fw_minus1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_input1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_plus1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout>
+<LinearLayout android:id="@+id/fw_row2" android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+<TextView android:id="@+id/fw_minus2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_input2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="2" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_plus2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout>
+</LinearLayout><LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="48">
+<TextView android:id="@+id/fw_reset" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_full" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout></LinearLayout>
+<LinearLayout android:id="@+id/fw_pad" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:visibility="gone"><LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="120">
+<TextView android:id="@+id/fw_value" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout><LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="72">
+<TextView android:id="@+id/fw_key1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_key2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_key3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout><LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="72">
+<TextView android:id="@+id/fw_key4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_key5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_key6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout><LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="72">
+<TextView android:id="@+id/fw_key7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_key8" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_key9" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout><LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="72">
+<TextView android:id="@+id/fw_clear" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_key0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_del" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout><LinearLayout android:orientation="horizontal" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="72">
+<TextView android:id="@+id/fw_cancel" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+<TextView android:id="@+id/fw_done" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="?android:attr/selectableItemBackground"/>
+</LinearLayout></LinearLayout>
+</FrameLayout>

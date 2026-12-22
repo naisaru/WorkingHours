@@ -727,7 +727,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:24px;background:var(--whit
         <h3><span id="wgIco"></span>Виджет</h3>
         <p class="acct">Календарь на главном экране: листай месяцы стрелками, нажми на день, и он откроется здесь.</p>
         <button class="btn small" id="wgBtn" style="width:100%">Добавить календарь</button>
-        <p class="acct">Считай поддоны и мешки на главном экране. Нажми на вес, чтобы открыть калькулятор.</p>
+        <p class="acct">Поддоны, ряды и мешки на главном экране. Нажми на число для ввода или на вес, чтобы открыть приложение.</p>
         <button class="btn small" id="pinFlour" style="width:100%">Добавить калькулятор</button>
       </div>
       <button class="btn" id="openYear"><span id="yrBtnIco"></span>Статистика за год</button>
@@ -1706,7 +1706,7 @@ $('#wgIco').innerHTML=px(CAL,P.cal,22);
 $('#wgBtn').onclick=()=>{let ok=false;try{ok=AndroidNet.pinWidget()}catch(e){}
   if(ok){sfx('coin');toast('Подтверди добавление виджета')}else{sfx('err');toast('Долгое нажатие на главном экране → Виджеты → WorkCalendar')}};
 window.__openDate=function(k){try{if(!S.setup||!k)return;
-  if(k==='flour'){window.syncPallets();selectFlourMode('pallets');$('#flourOpen').click();return}
+  if(k==='flour'){window.syncPallets();$('#flourOpen').click();return}
   searchBox.hidden=true;searchReturn=null;monthReturn=null;
   hideStores();
   ['#lotVeil','#flourVeil','#dayVeil','#setVeil','#monVeil','#yrVeil','#photoVeil'].forEach(id=>{const e=$(id);if(e)e.hidden=true});
@@ -1771,7 +1771,7 @@ function selectFlourMode(mode){
   paintFlour();
 }
 for(const [mode,{button}] of Object.entries(flourModes))button.onclick=()=>{
-  selectFlourMode(mode);sfx('tap');
+  selectFlourMode(mode);saveFlour();sfx('tap');
   try{localStorage.setItem(flourKey+'_mode',mode)}catch{}
 };
 function paintBagReport(total){
@@ -1825,18 +1825,21 @@ $('#pinFlour').onclick=()=>{
   try{if(AndroidNet.pinFlour())return}catch{}
   toast('Удерживай рабочий стол → Виджеты → WorkCalendar');
 };
+const calcFields=[...palletFields,...rowFields,bagInput];
+const calcNames=['pallets','rows','bags'];
+function calcState(){return [calcNames.indexOf(flourMode),...calcFields.map(field=>+field.value)]}
 window.syncPallets=()=>{
-  if(!window.AndroidNet?.getPallets)return;
+  if(!window.AndroidNet?.getFlour)return;
   try{
-    const counts=JSON.parse(AndroidNet.getPallets(+pallets.value,+bags.value));
-    if(+pallets.value===counts[0]&&+bags.value===counts[1])return;
-    [pallets.value,bags.value]=counts;
-    paintFlour();
-    localStorage.setItem(flourKey,JSON.stringify(counts));
+    const [mode,...values]=JSON.parse(AndroidNet.getFlour(...calcState()));
+    calcFields.forEach((field,i)=>field.value=values[i]);
+    selectFlourMode(calcNames[mode]);
+    localStorage.setItem(flourKey+'_mode',flourMode);
+    for(const {key,fields} of Object.values(flourModes))localStorage.setItem(key,JSON.stringify(fields.map(field=>+field.value)));
   }catch{}
 };
 function saveFlour(){
-  if(flourMode==='pallets'&&window.AndroidNet?.setPallets)AndroidNet.setPallets(+pallets.value,+bags.value);
+  if(window.AndroidNet?.setFlour)AndroidNet.setFlour(...calcState());
   paintFlour();
   try{const {key,fields}=flourModes[flourMode];localStorage.setItem(key,JSON.stringify(fields.map(field=>+field.value)))}catch{toast('Не удалось запомнить расчёт')}
 }
